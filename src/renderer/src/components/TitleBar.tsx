@@ -1,8 +1,8 @@
-import { Download, LineChart, Loader2, Newspaper, Settings2 } from 'lucide-react'
+import { Download, LineChart, Loader2, Newspaper, Settings2, Wallet } from 'lucide-react'
 import type { UpdateState } from '@shared/types'
 import { Logo } from './Logo'
 
-export type AppTab = 'chart' | 'news'
+export type AppTab = 'chart' | 'news' | 'portfolio'
 
 interface TitleBarProps {
   tab: AppTab
@@ -36,6 +36,13 @@ export function TitleBar({ tab, onTabChange, unread, updateState, onOpenSettings
           <Newspaper size={16} />
           Новости
           {unread > 0 ? <span className="tab-badge">{unread > 99 ? '99+' : unread}</span> : null}
+        </button>
+        <button
+          className={`main-tab ${tab === 'portfolio' ? 'active' : ''}`}
+          onClick={() => onTabChange('portfolio')}
+        >
+          <Wallet size={16} />
+          Портфель
         </button>
       </nav>
 

@@ -59,6 +59,35 @@ export interface SymbolQuery {
   limit?: number
 }
 
+export interface UsdtRubRate {
+  rate: number
+  source: string
+  updatedAt: number
+  stale?: boolean
+}
+
+export type PortfolioSide = 'buy' | 'sell'
+
+export interface PortfolioTransaction {
+  id: string
+  symbol: string
+  side: PortfolioSide
+  amount: number
+  rubAmount: number
+  date: number
+  note?: string
+  createdAt: number
+}
+
+export interface PortfolioAddInput {
+  symbol: string
+  side: PortfolioSide
+  amount: number
+  rubAmount: number
+  date: number
+  note?: string
+}
+
 export type TranslationKind = 'none' | 'pending' | 'free' | 'ai' | 'error'
 
 export interface NewsItem {
@@ -212,8 +241,18 @@ export interface CryptoLensApi {
     getCandles(request: CandleRequest): Promise<Candle[]>
     getSymbols(query?: SymbolQuery): Promise<SymbolInfo[]>
     getSymbolInfo(symbol: string): Promise<SymbolInfo>
+    getPrices(symbols: string[]): Promise<Record<string, SymbolInfo>>
     getChartState(key: string): Promise<ChartSaveState | null>
     saveChartState(key: string, state: ChartSaveState): Promise<void>
+  }
+  rates: {
+    usdtRub(force?: boolean): Promise<UsdtRubRate | null>
+  }
+  portfolio: {
+    list(): Promise<PortfolioTransaction[]>
+    add(input: PortfolioAddInput): Promise<PortfolioTransaction[]>
+    remove(id: string): Promise<PortfolioTransaction[]>
+    clear(): Promise<void>
   }
   news: {
     list(query?: NewsQuery): Promise<NewsListResult>

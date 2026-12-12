@@ -25,8 +25,18 @@ const api: CryptoLensApi = {
     getCandles: (request: CandleRequest) => ipcRenderer.invoke('market:candles', request),
     getSymbols: (query?: SymbolQuery) => ipcRenderer.invoke('market:symbols', query),
     getSymbolInfo: (symbol: string) => ipcRenderer.invoke('market:symbol-info', symbol),
+    getPrices: (symbols: string[]) => ipcRenderer.invoke('market:prices', symbols),
     getChartState: (key: string) => ipcRenderer.invoke('chart:get-state', key),
     saveChartState: (key: string, state: ChartSaveState) => ipcRenderer.invoke('chart:save-state', key, state)
+  },
+  rates: {
+    usdtRub: (force?: boolean) => ipcRenderer.invoke('rates:usdt-rub', force)
+  },
+  portfolio: {
+    list: () => ipcRenderer.invoke('portfolio:list'),
+    add: (input) => ipcRenderer.invoke('portfolio:add', input),
+    remove: (id: string) => ipcRenderer.invoke('portfolio:remove', id),
+    clear: () => ipcRenderer.invoke('portfolio:clear')
   },
   news: {
     list: (query?: NewsQuery) => ipcRenderer.invoke('news:list', query),

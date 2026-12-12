@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, Search, Star, StarOff } from 'lucide-react'
-import type { SymbolInfo } from '@shared/types'
-import { formatCompact, formatPercent, formatPrice } from '../utils/format'
+import type { SymbolInfo, UsdtRubRate } from '@shared/types'
+import { formatCompact, formatPercent, formatPrice, formatRubPrice } from '../utils/format'
 import { Modal } from './Modal'
 
 interface SymbolPickerProps {
   open: boolean
   currentSymbol: string
   favorites: string[]
+  rubRate?: UsdtRubRate | null
+  title?: string
+  subtitle?: string
   onSelect: (symbol: SymbolInfo) => void
-  onToggleFavorite: (symbol: string) => void
+  onToggleFavorite?: (symbol: string) => void
   onClose: () => void
 }
 
@@ -17,6 +20,9 @@ export function SymbolPicker({
   open,
   currentSymbol,
   favorites,
+  rubRate,
+  title = 'Выбор пары',
+  subtitle = 'Все спотовые пары к USDT',
   onSelect,
   onToggleFavorite,
   onClose
@@ -115,13 +121,14 @@ export function SymbolPicker({
     return merged
   }, [showingSearch, results, favoriteInfos, top, favorites])
 
+  const showStars = Boolean(onToggleFavorite)
   const renderRow = (item: SymbolInfo): React.JSX.Element => {
     const isFavorite = favorites.includes(item.symbol)
     const isCurrent = item.symbol === currentSymbol
     return (
       <div
         key={item.symbol}
-        className={`symbol-row ${isCurrent ? 'current' : ''}`}
+        className={`symbol-row ${isCurrent ? 'current' : ''} ${showStars ? '' : 'no-stars'}`}
         role="button"
         tabIndex={0}
         onClick={() => onSelect(item)}
@@ -145,18 +152,23 @@ export function SymbolPicker({
         </div>
         <div className="symbol-price">
           <span>{formatPrice(item.lastPrice, item.pricePrecision)}</span>
+          {rubRate ? (
+            <small className="symbol-rub">{formatRubPrice(item.lastPrice * rubRate.rate)}</small>
+          ) : null}
           <small className={item.change24h >= 0 ? 'positive' : 'negative'}>{formatPercent(item.change24h)}</small>
         </div>
-        <button
-          className={`star-button ${isFavorite ? 'active' : ''}`}
-          onClick={(event) => {
-            event.stopPropagation()
-            onToggleFavorite(item.symbol)
-          }}
-          title={isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
-        >
-          {isFavorite ? <Star size={16} fill="currentColor" /> : <StarOff size={16} />}
-        </button>
+        {showStars ? (
+          <button
+            className={`star-button ${isFavorite ? 'active' : ''}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onToggleFavorite?.(item.symbol)
+            }}
+            title={isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+          >
+            {isFavorite ? <Star size={16} fill="currentColor" /> : <StarOff size={16} />}
+          </button>
+        ) : null}
       </div>
     )
   }
@@ -167,7 +179,7 @@ export function SymbolPicker({
   const otherVisible = showingSearch ? list.filter((item) => !favorites.includes(item.symbol)) : list.filter((item) => !favorites.includes(item.symbol))
 
   return (
-    <Modal open={open} title="Выбор пары" subtitle="Все спотовые пары к USDT" onClose={onClose} size="medium" className="symbol-modal">
+    <Modal open={open} title={title} subtitle={subtitle} onClose={onClose} size="medium" className="symbol-modal">
       <div className="search-field">
         <Search size={16} />
         <input

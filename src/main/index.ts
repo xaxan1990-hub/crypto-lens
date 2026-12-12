@@ -6,6 +6,7 @@ import type {
   CandleRequest,
   ChartSaveState,
   NewsQuery,
+  PortfolioAddInput,
   SettingsPatch,
   SymbolQuery,
   ThemeName
@@ -13,6 +14,8 @@ import type {
 import { MarketService } from './services/market'
 import { ChartStateStore } from './services/chart-store'
 import { NewsService } from './services/news'
+import { PortfolioService } from './services/portfolio'
+import { RatesService } from './services/rates'
 import { SettingsService } from './services/settings'
 import { TranslationCache } from './services/translation-cache'
 import { TranslationService } from './services/translate'
@@ -150,11 +153,21 @@ function registerIpc(
   market: MarketService,
   chartStore: ChartStateStore,
   news: NewsService,
-  translator: TranslationService
+  translator: TranslationService,
+  rates: RatesService,
+  portfolio: PortfolioService
 ): void {
   ipcMain.handle('market:candles', (_event, request: CandleRequest) => market.getCandles(request))
   ipcMain.handle('market:symbols', (_event, query: SymbolQuery) => market.getSymbols(query))
   ipcMain.handle('market:symbol-info', (_event, symbol: string) => market.getSymbolInfo(symbol))
+  ipcMain.handle('market:prices', (_event, symbols: string[]) => market.getPrices(symbols))
+
+  ipcMain.handle('rates:usdt-rub', (_event, force?: boolean) => rates.getUsdtRub(Boolean(force)))
+
+  ipcMain.handle('portfolio:list', () => portfolio.list())
+  ipcMain.handle('portfolio:add', (_event, input: PortfolioAddInput) => portfolio.add(input))
+  ipcMain.handle('portfolio:remove', (_event, id: string) => portfolio.remove(id))
+  ipcMain.handle('portfolio:clear', () => portfolio.clear())
 
   ipcMain.handle('chart:get-state', (_event, key: string) => chartStore.get(key))
   ipcMain.handle('chart:save-state', (_event, key: string, state: ChartSaveState) => chartStore.save(key, state))
@@ -237,10 +250,12 @@ if (!gotLock) {
     const translator = new TranslationService(settings, translationCache)
     const market = new MarketService(settings)
     const chartStore = new ChartStateStore()
+    const rates = new RatesService()
+    const portfolio = new PortfolioService()
     newsService = new NewsService(settings, translator)
     updater = new UpdateManager(settings)
 
-    registerIpc(settings, market, chartStore, newsService, translator)
+    registerIpc(settings, market, chartStore, newsService, translator, rates, portfolio)
     updater.init()
     mainWindow = createWindow()
     void newsService.start()

@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { AlertTriangle, Loader2, RefreshCw, RotateCw, X } from 'lucide-react'
-import type { AppInfo, Settings, SettingsPatch, UpdateState } from '@shared/types'
+import type { AppInfo, Settings, SettingsPatch, UpdateState, UsdtRubRate } from '@shared/types'
 import { TitleBar, type AppTab } from './components/TitleBar'
 import { ChartPage } from './pages/ChartPage'
 import { NewsPage } from './pages/NewsPage'
+import { PortfolioPage } from './pages/PortfolioPage'
 import { SettingsModal, type SettingsTab } from './components/SettingsModal'
 import { ToastProvider, useToast } from './components/Toast'
 import { Logo } from './components/Logo'
@@ -23,6 +24,7 @@ function AppShell(): React.JSX.Element {
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' })
   const [tab, setTab] = useState<AppTab>('chart')
   const [unread, setUnread] = useState(0)
+  const [rubRate, setRubRate] = useState<UsdtRubRate | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('translation')
   const [bootError, setBootError] = useState<string | null>(null)
@@ -77,6 +79,39 @@ function AppShell(): React.JSX.Element {
     return unsubscribe
   }, [])
 
+  const refreshRubRate = async (): Promise<void> => {
+    try {
+      const rate = await window.api.rates.usdtRub(true)
+      if (rate) {
+        setRubRate(rate)
+      }
+    } catch {
+      // Курс не критичен для работы графика и портфеля.
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    const load = (): void => {
+      void window.api.rates
+        .usdtRub()
+        .then((rate) => {
+          if (!cancelled && rate) {
+            setRubRate(rate)
+          }
+        })
+        .catch(() => {
+          // ignore
+        })
+    }
+    load()
+    const timer = window.setInterval(load, 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
+
   useEffect(() => {
     const refreshUnread = (): void => {
       void window.api.news
@@ -106,6 +141,9 @@ function AppShell(): React.JSX.Element {
       } else if (event.key === '2') {
         event.preventDefault()
         setTab('news')
+      } else if (event.key === '3') {
+        event.preventDefault()
+        setTab('portfolio')
       }
     }
     window.addEventListener('keydown', handler)
@@ -180,9 +218,11 @@ function AppShell(): React.JSX.Element {
 
       <main className="app-content">
         {tab === 'chart' ? (
-          <ChartPage settings={settings} onUpdateSettings={updateSettings} />
-        ) : (
+          <ChartPage settings={settings} rubRate={rubRate} onUpdateSettings={updateSettings} />
+        ) : tab === 'news' ? (
           <NewsPage />
+        ) : (
+          <PortfolioPage rubRate={rubRate} onRefreshRate={refreshRubRate} />
         )}
       </main>
 

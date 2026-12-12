@@ -164,6 +164,61 @@ export class MarketService {
     )
   }
 
+  async getPrices(symbolsRaw: string[]): Promise<Record<string, SymbolInfo>> {
+    const requested = [
+      ...new Set(
+        (Array.isArray(symbolsRaw) ? symbolsRaw : [])
+          .map((symbol) => String(symbol ?? '').trim().toUpperCase())
+          .filter((symbol) => SYMBOL_RE.test(symbol))
+      )
+    ].slice(0, 100)
+    if (requested.length === 0) {
+      return {}
+    }
+    const preference = await this.sourcePreference()
+    const wanted = new Set(requested)
+
+    return this.withSource(
+      preference,
+      async () => {
+        const [tickers, instruments] = await Promise.all([this.fetchBybitTickers(), this.getBybitInstruments()])
+        const prices: Record<string, SymbolInfo> = {}
+        for (const ticker of tickers) {
+          if (!wanted.has(ticker.symbol)) {
+            continue
+          }
+          const meta = instruments.get(ticker.symbol)
+          if (!meta || meta.status !== 'Trading' || meta.quoteAsset !== 'USDT') {
+            continue
+          }
+          const info = this.toBybitSymbolInfo(ticker, meta)
+          if (info) {
+            prices[ticker.symbol] = info
+          }
+        }
+        return prices
+      },
+      async () => {
+        const [tickers, instruments] = await Promise.all([this.fetchBinanceTickers(), this.getBinanceInstruments()])
+        const prices: Record<string, SymbolInfo> = {}
+        for (const ticker of tickers) {
+          if (!wanted.has(ticker.symbol)) {
+            continue
+          }
+          const meta = instruments.get(ticker.symbol)
+          if (!meta || meta.status !== 'TRADING' || meta.quoteAsset !== 'USDT') {
+            continue
+          }
+          const info = this.toBinanceSymbolInfo(ticker, meta)
+          if (info) {
+            prices[ticker.symbol] = info
+          }
+        }
+        return prices
+      }
+    )
+  }
+
   async getSymbolInfo(symbolRaw: string): Promise<SymbolInfo> {
     const symbol = String(symbolRaw ?? '').toUpperCase()
     if (!SYMBOL_RE.test(symbol)) {

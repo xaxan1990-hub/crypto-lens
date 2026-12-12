@@ -29,13 +29,14 @@ import {
   type SavedOverlay,
   type Settings,
   type SettingsPatch,
-  type SymbolInfo
+  type SymbolInfo,
+  type UsdtRubRate
 } from '@shared/types'
 import { getChartStyles } from '../chart/styles'
 import { INDICATOR_MAP, type IndicatorMeta } from '../chart/indicators'
 import { registerCustomChartParts } from '../chart/register'
 import type { ActiveIndicator, DrawingTool } from '../chart/types'
-import { formatCompact, formatPercent, formatPrice, formatTime } from '../utils/format'
+import { formatCompact, formatPercent, formatPrice, formatRub, formatTime } from '../utils/format'
 import { useToast } from '../components/Toast'
 import { SymbolPicker } from '../components/SymbolPicker'
 import { IndicatorsModal } from '../components/IndicatorsModal'
@@ -44,6 +45,7 @@ type KChart = NonNullable<ReturnType<typeof init>>
 
 interface ChartPageProps {
   settings: Settings
+  rubRate: UsdtRubRate | null
   onUpdateSettings: (patch: SettingsPatch) => Promise<Settings | null>
 }
 
@@ -176,7 +178,7 @@ function createSavedOverlay(chart: KChart, saved: SavedOverlay, callbacks: Overl
   createOverlayRaw(chart, config)
 }
 
-export function ChartPage({ settings, onUpdateSettings }: ChartPageProps): React.JSX.Element {
+export function ChartPage({ settings, rubRate, onUpdateSettings }: ChartPageProps): React.JSX.Element {
   const { showToast } = useToast()
   const toastRef = useRef(showToast)
   toastRef.current = showToast
@@ -945,6 +947,11 @@ export function ChartPage({ settings, onUpdateSettings }: ChartPageProps): React
           <span className={`ticker-change ${(change ?? 0) >= 0 ? 'positive' : 'negative'}`}>
             {change !== undefined ? formatPercent(change) : '—'}
           </span>
+          {rubRate && price !== undefined ? (
+            <span className="ticker-rub" title={`${rubRate.source}: 1 USDT = ${formatPrice(rubRate.rate, 2)} ₽`}>
+              ≈ {formatRub(price * rubRate.rate)}
+            </span>
+          ) : null}
         </div>
 
         <div className="ticker-extra">
@@ -1034,6 +1041,8 @@ export function ChartPage({ settings, onUpdateSettings }: ChartPageProps): React
           <span>Свечи обновляются каждые 3 сек.</span>
         </div>
         <div className="status-right">
+          {rubRate ? <span>1 USDT = {formatRub(rubRate.rate, 2)}</span> : null}
+          {rubRate ? <span className="status-separator">·</span> : null}
           <span>Рисунки сохраняются автоматически</span>
           <span className="status-separator">·</span>
           <span>{lastUpdate ? `Обновлено в ${formatTime(lastUpdate)}` : 'Ожидание данных'}</span>
@@ -1044,6 +1053,7 @@ export function ChartPage({ settings, onUpdateSettings }: ChartPageProps): React
         open={pickerOpen}
         currentSymbol={symbol}
         favorites={settings.favoriteSymbols}
+        rubRate={rubRate}
         onSelect={selectSymbol}
         onToggleFavorite={toggleFavorite}
         onClose={() => setPickerOpen(false)}

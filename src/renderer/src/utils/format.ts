@@ -32,6 +32,34 @@ export function formatCompact(value: number): string {
   return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(value)
 }
 
+export function formatRub(value: number, maximumFractionDigits = 0): string {
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  return `${new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits
+  }).format(value)} ₽`
+}
+
+export function formatRubPrice(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  const digits = Math.abs(value) >= 1000 ? 0 : Math.abs(value) >= 1 ? 2 : Math.abs(value) >= 0.01 ? 4 : 6
+  return formatRub(value, digits)
+}
+
+export function formatQuantity(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  return new Intl.NumberFormat('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 8
+  }).format(value)
+}
+
 export function formatPercent(value: number): string {
   if (!Number.isFinite(value)) {
     return '—'
