@@ -1,0 +1,36 @@
+appId: com.xaxan1990.cryptolens
+productName: CryptoLens
+copyright: Copyright © 2026 xaxan1990-hub
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+asar: true
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: ${productName}-Setup-${version}.${ext}
+  executableName: CryptoLens
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: CryptoLens
+  uninstallDisplayName: CryptoLens
+  deleteAppDataOnUninstall: false
+publish:
+  provider: github
+  owner: xaxan1990-hub
+  repo: crypto-lens
+  releaseType: release
