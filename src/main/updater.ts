@@ -20,6 +20,7 @@ export class UpdateManager {
     autoUpdater.autoDownload = true
     autoUpdater.autoInstallOnAppQuit = true
     autoUpdater.allowPrerelease = false
+    autoUpdater.disableWebInstaller = true
 
     autoUpdater.on('checking-for-update', () => {
       this.set({ status: 'checking', manual: this.manual })
@@ -101,7 +102,8 @@ export class UpdateManager {
 
   install(): void {
     if (this.state.status === 'downloaded') {
-      autoUpdater.quitAndInstall(false, true)
+      // Тихая установка и автоматический запуск новой версии.
+      autoUpdater.quitAndInstall(true, true)
     }
   }
 
