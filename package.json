@@ -1,6 +1,6 @@
 {
   "name": "crypto-lens",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "CryptoLens — графики криптовалют, новости и портфель в рублях",
   "main": "./out/main/index.js",
   "author": "xaxan1990-hub",

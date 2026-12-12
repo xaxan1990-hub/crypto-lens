@@ -22,7 +22,7 @@ import type {
   SymbolInfo,
   UsdtRubRate
 } from '@shared/types'
-import { calculatePortfolio } from '../utils/portfolio'
+import { calculatePortfolio, type PortfolioPosition } from '../utils/portfolio'
 import { formatPrice, formatQuantity, formatRub, formatRubPrice } from '../utils/format'
 import { useToast } from '../components/Toast'
 import { Modal } from '../components/Modal'
@@ -31,6 +31,17 @@ import { SymbolPicker } from '../components/SymbolPicker'
 interface PortfolioPageProps {
   rubRate: UsdtRubRate | null
   onRefreshRate: () => Promise<void>
+}
+
+type PortfolioViewMode = 'simple' | 'detailed'
+const PORTFOLIO_VIEW_KEY = 'crypto-lens-portfolio-view'
+
+function readViewMode(): PortfolioViewMode {
+  try {
+    return window.localStorage.getItem(PORTFOLIO_VIEW_KEY) === 'simple' ? 'simple' : 'detailed'
+  } catch {
+    return 'detailed'
+  }
 }
 
 export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): React.JSX.Element {
@@ -42,6 +53,7 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
   const [error, setError] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorSide, setEditorSide] = useState<PortfolioSide>('buy')
+  const [viewMode, setViewMode] = useState<PortfolioViewMode>(() => readViewMode())
 
   const loadTransactions = async (): Promise<PortfolioTransaction[]> => {
     const list = await window.api.portfolio.list()
@@ -115,6 +127,15 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
     setEditorOpen(true)
   }
 
+  const switchViewMode = (mode: PortfolioViewMode): void => {
+    setViewMode(mode)
+    try {
+      window.localStorage.setItem(PORTFOLIO_VIEW_KEY, mode)
+    } catch {
+      // режим просто не запомнится
+    }
+  }
+
   const removeTransaction = async (transaction: PortfolioTransaction): Promise<void> => {
     if (!window.confirm(`Удалить ${transaction.side === 'buy' ? 'покупку' : 'продажу'} ${transaction.symbol.replace(/USDT$/, '')}?`)) {
       return
@@ -171,20 +192,38 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
             <h1>Портфель</h1>
           </div>
           <p>
-            Учёт покупок и продаж в рублях
-            <span className="portfolio-rate">
-              {hasRate
-                ? `Курс USDT/RUB: ${formatRub(rubRate!.rate, 2)}`
-                : 'Курс USDT/RUB пока недоступен'}
-              {rubRate ? ` · ${rubRate.source}` : ''}
-              {rubRate?.stale ? ' · кэш' : ''}
-            </span>
+            {viewMode === 'simple' ? 'Активы и количество' : 'Учёт покупок и продаж в рублях'}
+            {viewMode === 'detailed' ? (
+              <span className="portfolio-rate">
+                {hasRate
+                  ? `Курс USDT/RUB: ${formatRub(rubRate!.rate, 2)}`
+                  : 'Курс USDT/RUB пока недоступен'}
+                {rubRate ? ` · ${rubRate.source}` : ''}
+                {rubRate?.stale ? ' · кэш' : ''}
+              </span>
+            ) : null}
           </p>
         </div>
         <div className="portfolio-actions">
-          <button className="icon-button" onClick={() => void refreshAll()} title="Обновить цены и курс">
-            <RefreshCw size={17} className={pricesLoading ? 'spin' : ''} />
-          </button>
+          <div className="segmented portfolio-view-toggle">
+            <button
+              className={viewMode === 'simple' ? 'active' : ''}
+              onClick={() => switchViewMode('simple')}
+            >
+              Простой
+            </button>
+            <button
+              className={viewMode === 'detailed' ? 'active' : ''}
+              onClick={() => switchViewMode('detailed')}
+            >
+              Подробный
+            </button>
+          </div>
+          {viewMode === 'detailed' ? (
+            <button className="icon-button" onClick={() => void refreshAll()} title="Обновить цены и курс">
+              <RefreshCw size={17} className={pricesLoading ? 'spin' : ''} />
+            </button>
+          ) : null}
           <button className="secondary-button" onClick={() => openEditor('buy')}>
             <Plus size={15} />
             Покупка
@@ -197,7 +236,7 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
       </div>
 
       <div className="portfolio-content">
-        {!hasRate ? (
+        {viewMode === 'detailed' && !hasRate ? (
           <div className="portfolio-rate-warning">
             <Info size={16} />
             <span>Курс рубля временно недоступен. Рублёвая стоимость и нереализованный результат обновятся автоматически.</span>
@@ -207,39 +246,41 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
           </div>
         ) : null}
 
-        <div className="portfolio-summary">
-          <SummaryCard
-            icon={<Coins size={18} />}
-            label="Стоимость портфеля"
-            value={hasRate ? formatRub(summary.totalValueRub) : '—'}
-            hint={`${summary.positions.filter((position) => position.quantity > 0).length} поз.`}
-          />
-          <SummaryCard
-            icon={<CircleDollarSign size={18} />}
-            label="Вложено в покупки"
-            value={formatRub(summary.totalInvestedRub)}
-            hint={`${transactions.filter((transaction) => transaction.side === 'buy').length} операций`}
-          />
-          <SummaryCard
-            icon={<ArrowUpRight size={18} />}
-            label="Получено от продаж"
-            value={formatRub(summary.totalSoldRub)}
-            hint={`${transactions.filter((transaction) => transaction.side === 'sell').length} операций`}
-          />
-          <SummaryCard
-            icon={summary.totalPnlRub >= 0 ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
-            label="Общий результат"
-            value={hasRate ? formatRub(summary.totalPnlRub) : '—'}
-            hint={
-              hasRate
-                ? `${summary.totalPnlRub >= 0 ? '+' : ''}${summary.roiPercent.toFixed(2).replace('.', ',')}% · реализовано ${formatRub(
-                    summary.realizedPnlRub
-                  )}`
-                : 'Нужен курс рубля'
-            }
-            className={hasRate ? totalResultClass : ''}
-          />
-        </div>
+        {viewMode === 'detailed' ? (
+          <div className="portfolio-summary">
+            <SummaryCard
+              icon={<Coins size={18} />}
+              label="Стоимость портфеля"
+              value={hasRate ? formatRub(summary.totalValueRub) : '—'}
+              hint={`${summary.positions.filter((position) => position.quantity > 0).length} поз.`}
+            />
+            <SummaryCard
+              icon={<CircleDollarSign size={18} />}
+              label="Вложено в покупки"
+              value={formatRub(summary.totalInvestedRub)}
+              hint={`${transactions.filter((transaction) => transaction.side === 'buy').length} операций`}
+            />
+            <SummaryCard
+              icon={<ArrowUpRight size={18} />}
+              label="Получено от продаж"
+              value={formatRub(summary.totalSoldRub)}
+              hint={`${transactions.filter((transaction) => transaction.side === 'sell').length} операций`}
+            />
+            <SummaryCard
+              icon={summary.totalPnlRub >= 0 ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
+              label="Общий результат"
+              value={hasRate ? formatRub(summary.totalPnlRub) : '—'}
+              hint={
+                hasRate
+                  ? `${summary.totalPnlRub >= 0 ? '+' : ''}${summary.roiPercent.toFixed(2).replace('.', ',')}% · реализовано ${formatRub(
+                      summary.realizedPnlRub
+                    )}`
+                  : 'Нужен курс рубля'
+              }
+              className={hasRate ? totalResultClass : ''}
+            />
+          </div>
+        ) : null}
 
         {loading ? (
           <div className="portfolio-loading">
@@ -255,6 +296,13 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
               <RefreshCw size={15} /> Повторить
             </button>
           </div>
+        ) : viewMode === 'simple' ? (
+          <SimpleAssetsView
+            positions={summary.positions}
+            hasTransactions={transactions.length > 0}
+            onBuy={() => openEditor('buy')}
+            onSell={() => openEditor('sell')}
+          />
         ) : transactions.length === 0 ? (
           <div className="portfolio-empty">
             <div className="portfolio-empty-icon">
@@ -425,6 +473,80 @@ export function PortfolioPage({ rubRate, onRefreshRate }: PortfolioPageProps): R
           showToast('Операция добавлена', 'success')
         }}
       />
+    </div>
+  )
+}
+
+function SimpleAssetsView({
+  positions,
+  hasTransactions,
+  onBuy,
+  onSell
+}: {
+  positions: PortfolioPosition[]
+  hasTransactions: boolean
+  onBuy: () => void
+  onSell: () => void
+}): React.JSX.Element {
+  const assets = positions
+    .filter((position) => position.quantity > 1e-12)
+    .sort((a, b) => a.baseAsset.localeCompare(b.baseAsset))
+
+  return (
+    <div className="portfolio-simple">
+      <div className="simple-panel-header">
+        <div>
+          <h2>Активы</h2>
+          <p>Крипта и её количество в портфеле</p>
+        </div>
+        <span className="count-badge">{assets.length}</span>
+      </div>
+
+      {assets.length === 0 ? (
+        <div className="simple-empty">
+          <div className="portfolio-empty-icon">
+            <Wallet size={28} />
+          </div>
+          <h3>{hasTransactions ? 'Активов нет' : 'Портфель пока пуст'}</h3>
+          <p>
+            {hasTransactions
+              ? 'Все позиции проданы. Добавь новую покупку, чтобы увидеть активы.'
+              : 'Добавь покупку — в простом режиме появятся монеты и их количество.'}
+          </p>
+          <div className="portfolio-empty-actions">
+            <button className="primary-button" onClick={onBuy}>
+              <Plus size={15} /> Добавить покупку
+            </button>
+            <button className="secondary-button" onClick={onSell}>
+              <Minus size={15} /> Добавить продажу
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="simple-asset-list">
+          {assets.map((position) => (
+            <div className="simple-asset-row" key={position.symbol}>
+              <div className="simple-asset-name">
+                <span className="coin-badge">{position.baseAsset.slice(0, 1)}</span>
+                <div>
+                  <strong>{position.baseAsset}</strong>
+                  <small>/USDT</small>
+                </div>
+              </div>
+              <div className="simple-asset-qty">
+                <strong>{formatQuantity(position.quantity)}</strong>
+                <small>{position.baseAsset}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {assets.length > 0 ? (
+        <p className="simple-note">
+          Показаны остатки после покупок и продаж. Цены, прибыль и операции — в режиме «Подробный».
+        </p>
+      ) : null}
     </div>
   )
 }

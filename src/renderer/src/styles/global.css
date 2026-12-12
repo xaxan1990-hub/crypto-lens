@@ -2467,7 +2467,154 @@ select:focus-visible {
 .portfolio-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.portfolio-view-toggle {
+  height: 32px;
+}
+
+.portfolio-view-toggle button {
+  min-height: 26px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+
+.portfolio-simple {
+  max-width: 860px;
+  margin: 8px auto 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.simple-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.simple-panel-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.simple-panel-header p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.simple-asset-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.simple-asset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.simple-asset-row:last-child {
+  border-bottom: 0;
+}
+
+.simple-asset-row:hover {
+  background: var(--surface-hover);
+}
+
+.simple-asset-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.simple-asset-name .coin-badge {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.simple-asset-name strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.simple-asset-name small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.simple-asset-qty {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.simple-asset-qty strong {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 680;
+}
+
+.simple-asset-qty small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.simple-note {
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted-2);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.simple-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 48px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.simple-empty h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.simple-empty p {
+  max-width: 440px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
 }
 
 .portfolio-content {
