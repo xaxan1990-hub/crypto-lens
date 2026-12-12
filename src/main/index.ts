@@ -20,7 +20,20 @@ import { UpdateManager } from './updater'
 
 log.initialize()
 log.transports.file.level = 'info'
-log.transports.console.level = app.isPackaged ? 'warn' : 'info'
+// В установленной версии не пишем в консоль: если приложение запущено
+// без терминала, запись в stdout приводит к EPIPE и рекурсивным ошибкам.
+log.transports.console.level = app.isPackaged ? false : 'info'
+
+function safeLogError(message: string, error: unknown): void {
+  try {
+    if (error && typeof error === 'object' && (error as NodeJS.ErrnoException).code === 'EPIPE') {
+      return
+    }
+    log.error(message, error)
+  } catch {
+    // Логирование не должно ронять приложение.
+  }
+}
 
 let mainWindow: BrowserWindow | null = null
 let newsService: NewsService | null = null
@@ -29,10 +42,10 @@ let translationCache: TranslationCache | null = null
 let currentTheme: ThemeName = 'dark'
 
 process.on('uncaughtException', (error) => {
-  log.error('[main] Необработанная ошибка:', error)
+  safeLogError('[main] Необработанная ошибка:', error)
 })
 process.on('unhandledRejection', (reason) => {
-  log.error('[main] Необработанный reject:', reason)
+  safeLogError('[main] Необработанный reject:', reason)
 })
 
 function iconPath(): string {
