@@ -85,6 +85,20 @@ export const NEWS_SOURCES: NewsSourceConfig[] = [
     color: '#f59e0b'
   },
   {
+    id: 'utoday',
+    name: 'UToday',
+    url: 'https://u.today/rss',
+    lang: 'en',
+    color: '#14b8a6'
+  },
+  {
+    id: 'coingape',
+    name: 'CoinGape',
+    url: 'https://coingape.com/feed/',
+    lang: 'en',
+    color: '#84cc16'
+  },
+  {
     id: 'forklog',
     name: 'ForkLog',
     url: 'https://forklog.com/rss',

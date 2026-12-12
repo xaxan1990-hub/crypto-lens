@@ -18,7 +18,7 @@
 
 **Новости**
 
-- 13 источников: Cointelegraph, CoinDesk, Decrypt, The Block, CryptoPotato, Bitcoin Magazine, BeInCrypto, NewsBTC, Bitcoin.com, The Defiant, AMBCrypto, ForkLog, Incrypted.
+- 15 источников: Cointelegraph, CoinDesk, Decrypt, The Block, CryptoPotato, Bitcoin Magazine, BeInCrypto, NewsBTC, Bitcoin.com, The Defiant, AMBCrypto, UToday, CoinGape, ForkLog, Incrypted.
 - Автоматическое обновление, дедупликация, кэш и поиск.
 - Перевод на русский и краткая суть новости.
 - Бесплатный машинный перевод работает сразу. Для качественного перевода можно подключить любой OpenAI-совместимый API: DeepSeek, OpenRouter, Ollama, LM Studio и другие.
