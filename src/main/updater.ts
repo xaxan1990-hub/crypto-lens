@@ -12,6 +12,7 @@ export class UpdateManager {
   private startupTimer: NodeJS.Timeout | null = null
   private checking = false
   private manual = false
+  private lastAutoCheck = 0
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -84,6 +85,12 @@ export class UpdateManager {
     const stored = await this.settings.getStored()
     if (!manual && !stored.autoUpdate) {
       return
+    }
+    if (!manual && Date.now() - this.lastAutoCheck < 60 * 60_000) {
+      return
+    }
+    if (!manual) {
+      this.lastAutoCheck = Date.now()
     }
     this.checking = true
     try {

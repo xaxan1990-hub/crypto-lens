@@ -98,6 +98,10 @@ function createWindow(): BrowserWindow {
     window.show()
   })
 
+  window.on('focus', () => {
+    void updater?.check(false)
+  })
+
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) {
       void shell.openExternal(url)
